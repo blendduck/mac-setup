@@ -8,7 +8,7 @@ run_hostname() {
   local current; current="$(scutil --get ComputerName 2>/dev/null || true)"
   local input="$COMPUTER_NAME"
 
-  if [[ -z "$input" && -r /dev/tty ]]; then
+  if [[ -z "$input" ]] && has_tty; then
     read -r -p "    电脑编号或完整名称（当前：${current}，留空不修改）: " input </dev/tty || true
   fi
   if [[ -z "$input" ]]; then

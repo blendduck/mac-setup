@@ -23,7 +23,25 @@
 
 ## 使用
 
-新机器上还没有 git，可以用 U 盘 / AirDrop 拷贝整个目录，或下载压缩包解压后：
+### 一行命令（推荐）
+
+新机器没有 git 也能用，脚本会下载到 `~/mac-setup` 并运行 `setup.sh`。仓库是私有的，需要一个对本仓库有 **Contents: Read** 权限的 [GitHub Token](https://github.com/settings/personal-access-tokens)：
+
+```bash
+export GITHUB_TOKEN=github_pat_xxx
+curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash
+
+# 传参给 setup.sh
+curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash -s -- --cn
+```
+
+若仓库改为公开，去掉 `-H "Authorization: ..."` 即可。其他选项：`MAC_SETUP_REF`（分支/tag）、`MAC_SETUP_DIR`（下载位置）、`MAC_SETUP_NO_RUN=1`（只下载）。已存在的 `~/mac-setup` 会先备份为 `~/mac-setup.bak-时间`。
+
+### 手动
+
+也可以用 U 盘 / AirDrop 拷贝整个目录，然后：
 
 ```bash
 cd mac-setup

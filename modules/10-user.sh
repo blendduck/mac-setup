@@ -22,7 +22,7 @@ run_user() {
   log_step "新增用户"
 
   local name="$NEW_USER_NAME" full="$NEW_USER_FULLNAME"
-  if [[ -z "$name" && -r /dev/tty ]]; then
+  if [[ -z "$name" ]] && has_tty; then
     read -r -p "    要创建的用户名（短名，留空跳过）: " name </dev/tty || true
   fi
   if [[ -z "$name" ]]; then
@@ -71,7 +71,7 @@ setup_user_shell() {
 create_user() {
   local name="$1" full="$2"
 
-  if [[ -z "$full" && -r /dev/tty ]]; then
+  if [[ -z "$full" ]] && has_tty; then
     read -r -p "    全名（显示名，留空同用户名）: " full </dev/tty || true
   fi
   [[ -n "$full" ]] || full="$name"

@@ -17,6 +17,9 @@ die()      { log_err "$*"; exit 1; }
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
+# 是否有可交互的终端（-r /dev/tty 在无控制终端时也可能为真，实际打开一次才可靠）
+has_tty() { ( : </dev/tty ) 2>/dev/null; }
+
 # 预先获取 sudo，并在后台保活直到主进程结束
 SUDO_KEEPALIVE_PID=""
 sudo_keepalive() {

@@ -7,7 +7,7 @@ git_get() { git config --global --get "$1" 2>/dev/null || true; }
 # 交互式询问（无终端时返回空）
 ask() {
   local prompt="$1" reply=""
-  if [[ -r /dev/tty ]]; then
+  if has_tty; then
     read -r -p "    $prompt" reply </dev/tty || true
   fi
   printf '%s' "$reply"
