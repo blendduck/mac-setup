@@ -9,6 +9,10 @@ brew "wget"
 cask "visual-studio-code"
 cask "google-chrome"
 
+# ---- 远程控制 ----
+cask "uuremote"     # 网易 UU 远程
+cask "rustdesk"
+
 # ---- 示例：按需取消注释 ----
 # cask "iterm2"
 # cask "wechat"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 按 Brewfile 安装软件（VS Code、Chrome 等）
+# 按 Brewfile 安装软件（VS Code、Chrome、UU 远程、RustDesk 等）
 
 run_apps() {
   log_step "安装 Brewfile 中的软件"
@@ -8,6 +8,13 @@ run_apps() {
 
   local brewfile="$ROOT_DIR/Brewfile"
   [[ -f "$brewfile" ]] || die "找不到 $brewfile"
+
+  # 记录安装前已有的远程控制软件，用于判断是否首次安装
+  local remote_apps="UURemote.app RustDesk.app"
+  local before="" item
+  for item in $remote_apps; do
+    [[ -d "/Applications/$item" ]] && before="$before $item"
+  done
 
   # 已经手动装在 /Applications 的应用，cask 会报“already an App”，这里跳过而不是失败
   if ! brew bundle --file="$brewfile" --no-upgrade; then
@@ -18,5 +25,33 @@ run_apps() {
   if has code; then
     log_ok "VS Code 的 code 命令可用"
   fi
+  remote_app_permissions "$remote_apps" "$before"
   log_ok "软件安装完成"
+}
+
+# 远程控制软件需要「屏幕录制」和「辅助功能」权限才能被看到和控制。
+# macOS 不允许脚本授予这两项（MDM 也只能预授权辅助功能），只能引导手动开启。
+remote_app_permissions() {
+  local remote_apps="$1" before="$2" app newly=""
+  for app in $remote_apps; do
+    [[ -d "/Applications/$app" ]] || continue
+    [[ " $before " == *" $app "* ]] || newly="$newly $app"
+  done
+  [[ -n "$newly" ]] || return 0
+
+  log_warn "新安装了远程控制软件：$newly"
+  log_warn "请在「系统设置 → 隐私与安全性」中为它们打开以下权限，否则远程只能看到黑屏或无法操作："
+  log_info "  · 屏幕与系统录音（屏幕录制）"
+  log_info "  · 辅助功能"
+  log_info "并在各软件里开启开机自启 / 无人值守访问（RustDesk：设置 → 安全 → 设置永久密码）"
+
+  for app in $newly; do open -a "/Applications/$app" 2>/dev/null || true; done
+  open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture" 2>/dev/null || true
+  if has_tty; then
+    read -r -p "    授权完成后按回车继续..." _ </dev/tty || true
+  fi
+  open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" 2>/dev/null || true
+  if has_tty; then
+    read -r -p "    授权完成后按回车继续..." _ </dev/tty || true
+  fi
 }

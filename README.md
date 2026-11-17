@@ -13,7 +13,7 @@
 | `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录（仅管理员可登录） |
 | `power` | 接电源时不休眠，网络唤醒，断电后自动开机 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
-| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome…） |
+| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、UU 远程、RustDesk…） |
 | `git` | 配置 user.name/email、常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore、生成 SSH key |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
@@ -95,6 +95,13 @@ macOS 11 起，Apple 禁止用命令行静默安装描述文件（`profiles inst
 - Homebrew 装的图形应用（/Applications 下）所有用户都能用；
 - nvm / Node 按用户安装在各自 home 下：`user` 模块会以新用户身份再跑一遍 `node` 模块（`NEW_USER_INSTALL_NODE=1`，默认开启），配置与当前账户相同；
 - git 配置、SSH key 不会同步给新用户；标准用户也无法使用 brew（需要管理员权限）。
+
+## 关于远程控制软件（UU 远程、RustDesk）
+
+- 两者都通过 Brewfile 安装（cask `uuremote`、`rustdesk`）；
+- 必须手动授予「屏幕与系统录音」和「辅助功能」权限，macOS 不允许脚本授予。首次安装时脚本会打开这两个设置页并等待；
+- 无人值守访问需要在软件内设置：RustDesk 设置永久密码（可选自建中继服务器），UU 远程登录账号并开启设备免验证；
+- 权限按应用授予，对机器上所有用户生效；但软件内的账号/密码配置在各用户自己的目录下。
 
 ## 关于 SSH 远程登录
 
