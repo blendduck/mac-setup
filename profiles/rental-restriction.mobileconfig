@@ -6,17 +6,17 @@
  <key>PayloadContent</key>
  <array><dict>
  <key>PayloadType</key><string>com.apple.applicationaccess</string>
- <key>PayloadIdentifier</key><string>com.you.rental.restrict</string>
- <key>PayloadUUID</key><string>11111111-2222-3333-4444-555555555555</string>
+ <key>PayloadIdentifier</key><string>com.blendduck.rental.restrictions</string>
+ <key>PayloadUUID</key><string>0A2AF4C4-F995-4E0C-8118-CABE393C1100</string>
  <key>PayloadVersion</key><integer>1</integer>
  <key>allowAccountModification</key><false/>
  <key>allowCloudDocumentSync</key><false/>
  </dict></array>
  <key>PayloadDisplayName</key><string>Rental Restriction</string>
- <key>PayloadIdentifier</key><string>com.you.rental</string>
+ <key>PayloadIdentifier</key><string>com.blendduck.rental</string>
  <key>PayloadScope</key><string>System</string>
  <key>PayloadType</key><string>Configuration</string>
- <key>PayloadUUID</key><string>66666666-7777-8888-9999-000000000000</string>
+ <key>PayloadUUID</key><string>5862BA59-909F-4F56-9A85-3D543B25E6CA</string>
  <key>PayloadVersion</key><integer>1</integer>
 </dict>
 </plist>
