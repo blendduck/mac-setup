@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+ <key>PayloadContent</key>
+ <array><dict>
+ <key>PayloadType</key><string>com.apple.applicationaccess</string>
+ <key>PayloadIdentifier</key><string>com.you.rental.restrict</string>
+ <key>PayloadUUID</key><string>11111111-2222-3333-4444-555555555555</string>
+ <key>PayloadVersion</key><integer>1</integer>
+ <key>allowAccountModification</key><false/>
+ <key>allowCloudDocumentSync</key><false/>
+ </dict></array>
+ <key>PayloadDisplayName</key><string>Rental Restriction</string>
+ <key>PayloadIdentifier</key><string>com.you.rental</string>
+ <key>PayloadScope</key><string>System</string>
+ <key>PayloadType</key><string>Configuration</string>
+ <key>PayloadUUID</key><string>66666666-7777-8888-9999-000000000000</string>
+ <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>

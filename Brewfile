@@ -1,0 +1,16 @@
+# 通过 `brew bundle` 安装的软件。后续要加软件直接在这里加一行即可。
+# 搜索名称：brew search <关键字>，或 https://formulae.brew.sh
+
+# ---- 命令行工具 ----
+brew "git"
+brew "wget"
+
+# ---- 图形应用 ----
+cask "visual-studio-code"
+cask "google-chrome"
+
+# ---- 示例：按需取消注释 ----
+# cask "iterm2"
+# cask "wechat"
+# cask "feishu"
+# mas "Xcode", id: 497799835   # 需要先 brew "mas" 并登录 App Store
