@@ -8,6 +8,7 @@ brew "wget"
 # ---- 图形应用 ----
 cask "visual-studio-code"
 cask "google-chrome"
+cask "rex-app"        # Rex 终端复用器（需要 macOS 15+），附带 rex 命令行
 
 # ---- 远程控制 ----
 cask "uuremote"     # 网易 UU 远程

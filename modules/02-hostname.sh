@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 设置电脑名称（编号）：ComputerName / HostName / LocalHostName / NetBIOSName
 #
-# 输入纯数字时自动加前缀并补零，例如前缀 rental-、输入 7 → rental-007
+# 输入纯数字时自动加前缀并补零，例如前缀 hc-mini-、输入 7 → hc-mini-007
 
 run_hostname() {
   log_step "电脑名称"

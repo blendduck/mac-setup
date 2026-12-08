@@ -3,8 +3,7 @@
 #
 # 说明：
 # - 用 sysadminctl 创建，默认为“标准用户”，NEW_USER_ADMIN=1 时为管理员
-# - 若当前账户拥有 Secure Token，会用当前账户授权给新用户也发放 Secure Token，
-#   这样开启 FileVault 后新用户也能在开机时解锁磁盘
+# - 不发放 Secure Token（不使用 FileVault，无需此项，也省去输入管理员密码）
 # - 密码不要写进 config.sh，运行时输入，或通过环境变量 NEW_USER_PASSWORD 传入
 
 user_exists() { dscl . -read "/Users/$1" >/dev/null 2>&1; }
@@ -15,8 +14,6 @@ read_secret() {
   printf '\n' >/dev/tty
   printf '%s' "$v"
 }
-
-has_secure_token() { sysadminctl -secureTokenStatus "$1" 2>&1 | grep -q "ENABLED"; }
 
 run_user() {
   log_step "新增用户"
@@ -91,29 +88,15 @@ create_user() {
   local args=(-addUser "$name" -fullName "$full" -password "$pw")
   if [[ "$NEW_USER_ADMIN" == "1" ]]; then args+=(-admin); fi
 
-  # ---- Secure Token：需要当前管理员的登录密码授权 ----
-  local admin_pw=""
-  if has_secure_token "$USER"; then
-    admin_pw="$(read_secret "输入当前账户 $USER 的登录密码（用于给新用户发放 Secure Token，留空跳过）: ")"
-    if [[ -n "$admin_pw" ]]; then args+=(-adminUser "$USER" -adminPassword "$admin_pw"); fi
-  fi
-
   local role="标准用户"
   if [[ "$NEW_USER_ADMIN" == "1" ]]; then role="管理员"; fi
   log_info "创建${role}：$full ($name)"
   # sysadminctl 失败时也可能返回 0，所以创建后再检查一次
   sudo sysadminctl "${args[@]}" 2>&1 | sed 's/^/    /' || true
-  pw=""; admin_pw=""
+  pw=""
 
   user_exists "$name" || die "创建用户 $name 失败，请查看上方输出"
   log_ok "用户 $name 已创建（UID $(id -u "$name")）"
-
-  if has_secure_token "$name"; then
-    log_ok "$name 已获得 Secure Token"
-  else
-    log_warn "$name 没有 Secure Token：若开启 FileVault，该用户无法在开机时解锁磁盘"
-    log_info "可稍后执行：sudo sysadminctl -secureTokenOn $name -password - -adminUser $USER -adminPassword -"
-  fi
 }
 
 # 以新用户身份运行 node 模块，为其安装 nvm + Node + corepack

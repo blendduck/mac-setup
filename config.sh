@@ -6,9 +6,9 @@
 USE_CN_MIRROR="${USE_CN_MIRROR:-0}"
 
 # ---- 电脑名称 ----
-# 留空则运行时询问。输入纯数字时自动加前缀并补零：7 → rental-007
+# 留空则运行时询问。输入纯数字时自动加前缀并补零：7 → hc-mini-007
 COMPUTER_NAME="${COMPUTER_NAME:-}"
-COMPUTER_NAME_PREFIX="${COMPUTER_NAME_PREFIX:-rental-}"
+COMPUTER_NAME_PREFIX="${COMPUTER_NAME_PREFIX:-hc-mini-}"
 COMPUTER_NAME_DIGITS="${COMPUTER_NAME_DIGITS:-3}"
 
 # ---- 安全 ----

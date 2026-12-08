@@ -9,15 +9,15 @@
 | --- | --- |
 | `xcode` | 静默安装 Xcode Command Line Tools，失败时退回系统弹窗 |
 | `rosetta` | Apple Silicon 上安装 Rosetta 2 |
-| `hostname` | 设置电脑名称/编号（输入 `7` → `rental-007`） |
+| `hostname` | 设置电脑名称/编号（输入 `7` → `hc-mini-007`） |
 | `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录（仅管理员可登录） |
 | `power` | 接电源时不休眠，网络唤醒，断电后自动开机 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
-| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、UU 远程、RustDesk…） |
+| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
 | `git` | 配置 user.name/email、常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore、生成 SSH key |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
-| `user` | 新增标准（非管理员）用户，尽量发放 Secure Token（FileVault 解锁需要），并为其安装 nvm + Node + corepack |
+| `user` | 新增标准（非管理员）用户，并为其安装 nvm + Node + corepack |
 
 所有模块都可以重复执行，已完成的步骤会自动跳过。某个模块失败不会中断整体，最后会汇总失败的模块并给出重跑命令（`--strict` 可改为遇错即停）。每次运行的完整输出保存在 `~/Library/Logs/mac-setup-*.log`。
 

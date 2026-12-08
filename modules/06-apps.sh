@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 按 Brewfile 安装软件（VS Code、Chrome、UU 远程、RustDesk 等）
+# 按 Brewfile 安装软件（VS Code、Chrome、Rex、UU 远程、RustDesk 等）
 
 run_apps() {
   log_step "安装 Brewfile 中的软件"
