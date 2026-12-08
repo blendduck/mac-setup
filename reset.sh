@@ -8,7 +8,7 @@
 #
 # 会做的事：
 #   1. 结束该用户的所有进程，删除账户和 home 目录
-#   2. （可选）清空 /Users/Shared
+#   2. 清理租用者添加的 Wi-Fi 和蓝牙设备（基线之外的，删除前确认）；（可选）清空 /Users/Shared
 #   3. 重新创建账户（会询问新密码），并安装 nvm + Node
 #   4. 检查描述文件、防火墙、访客用户、自动更新等设置是否仍然有效，以及远程控制软件服务是否在运行
 #   （删除前会检查激活锁，防止机器被租用者的 Apple 账户锁定）
@@ -97,6 +97,10 @@ fi
 FAIL_LIST=""
 step() { set +e; run_module "$1"; local rc=$?; set -e; (( rc == 0 )) || FAIL_LIST="$FAIL_LIST $2"; }
 
+# ---- 清理租用者添加的 Wi-Fi / 蓝牙设备（只清理基线之外的，删除前确认）----
+if [[ "$RESET_CLEAN_WIFI" == "1" ]]; then step clean_wifi wifi; fi
+if [[ "$RESET_CLEAN_BLUETOOTH" == "1" ]]; then step clean_bluetooth bluetooth; fi
+
 # ---- 3. 重建账户 ----
 if (( RECREATE )); then
   NEW_USER_NAME="$TARGET"
@@ -109,6 +113,7 @@ step run_power power
 step run_system system
 step run_profiles profiles
 step check_remote_apps remote
+step run_info info
 
 log_step "重置完成"
 if [[ -n "$FAIL_LIST" ]]; then

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 系统设置：关闭自动更新、屏保、时间机器、Spotlight 索引（可选，默认不关）；检查激活锁
+# 系统设置：关闭自动更新、屏保、时间机器、Spotlight 索引（可选，默认不关）；检查激活锁；记录 Wi-Fi/蓝牙基线
+# 另含 reset.sh 用的 clean_wifi / clean_bluetooth
 
 SU_PLIST=/Library/Preferences/com.apple.SoftwareUpdate
 
@@ -21,7 +22,7 @@ disable_auto_update() {
 disable_screensaver() {
   defaults -currentHost write com.apple.screensaver idleTime -int 0
   sudo defaults write /Library/Preferences/com.apple.screensaver loginWindowIdleTime -int 0
-  log_ok "已关闭屏保（$USER、登录窗口）"
+  log_ok "已关闭屏保（${USER}、登录窗口）"
 }
 
 disable_timemachine() {
@@ -67,6 +68,100 @@ check_activation_lock() {
   fi
 }
 
+# ---- Wi-Fi / 蓝牙基线 ----
+# setup 时记录管理员保存的 Wi-Fi 和配对的蓝牙设备；reset 时只清理基线之外的（即租用者添加的）
+
+wifi_device() {
+  networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: Wi-Fi/{getline; print $2; exit}'
+}
+wifi_networks() {
+  networksetup -listpreferredwirelessnetworks "$1" 2>/dev/null | tail -n +2 | sed 's/^[[:space:]]*//'
+}
+# 每行一个设备：地址<TAB>名称
+bt_paired() {
+  blueutil --paired 2>/dev/null \
+    | sed -n -e 's/^address: \([^,]*\),.*name: "\(.*\)", recent.*/\1	\2/p' -e 't' \
+             -e 's/^address: \([^,]*\),.*/\1	/p'
+}
+
+record_baseline() {
+  local wifi_file="$BASELINE_DIR/wifi.txt" bt_file="$BASELINE_DIR/bluetooth.txt" dev
+  sudo mkdir -p "$BASELINE_DIR"
+
+  dev="$(wifi_device)"
+  if [[ -z "$dev" ]]; then
+    log_info "没有 Wi-Fi 网卡，跳过 Wi-Fi 基线"
+  elif [[ -f "$wifi_file" ]]; then
+    log_ok "Wi-Fi 基线已存在（${wifi_file}），不覆盖"
+  else
+    wifi_networks "$dev" | sudo tee "$wifi_file" >/dev/null
+    log_ok "已记录 Wi-Fi 基线：$(grep -c . "$wifi_file" || true) 个网络"
+  fi
+
+  load_brew
+  if ! has blueutil; then
+    log_warn "未安装 blueutil，跳过蓝牙基线（Brewfile 中已包含，先执行 apps 模块）"
+  elif [[ -f "$bt_file" ]]; then
+    log_ok "蓝牙基线已存在（${bt_file}），不覆盖"
+  else
+    bt_paired | sudo tee "$bt_file" >/dev/null
+    log_ok "已记录蓝牙基线：$(grep -c . "$bt_file" || true) 个设备"
+  fi
+  log_info "以后管理员新增公司 Wi-Fi / 蓝牙设备，请把它加进上面的基线文件"
+}
+
+# 确认后才删除（reset.sh 中调用）
+confirm_yes() {
+  local ans=""
+  has_tty || { log_warn "没有终端，跳过"; return 1; }
+  read -r -p "    $1 [y/N]: " ans </dev/tty || true
+  [[ "$ans" == [yY] || "$ans" == [yY][eE][sS] ]]
+}
+
+clean_wifi() {
+  log_step "清理租用者添加的 Wi-Fi"
+  local dev file="$BASELINE_DIR/wifi.txt" ssid extra=()
+  dev="$(wifi_device)"
+  [[ -n "$dev" ]] || { log_info "没有 Wi-Fi 网卡，跳过"; return 0; }
+  [[ -f "$file" ]] || die "没有 Wi-Fi 基线（${file}），为避免删掉公司网络，已跳过；请手动检查「系统设置 → Wi-Fi」"
+
+  while IFS= read -r ssid; do
+    [[ -n "$ssid" ]] || continue
+    grep -qxF -- "$ssid" "$file" || extra+=("$ssid")
+  done < <(wifi_networks "$dev")
+
+  if (( ${#extra[@]} == 0 )); then log_ok "没有基线之外的 Wi-Fi"; return 0; fi
+  log_warn "以下 Wi-Fi 不在基线中，将被删除："
+  for ssid in "${extra[@]}"; do log_info "  · $ssid"; done
+  confirm_yes "确认删除？" || { log_info "已跳过"; return 0; }
+  for ssid in "${extra[@]}"; do
+    sudo networksetup -removepreferredwirelessnetwork "$dev" "$ssid" >/dev/null
+  done
+  log_ok "已删除 ${#extra[@]} 个 Wi-Fi"
+}
+
+clean_bluetooth() {
+  log_step "清理租用者配对的蓝牙设备"
+  local file="$BASELINE_DIR/bluetooth.txt" addr name extra=() names=() i
+  load_brew
+  has blueutil || die "未安装 blueutil，无法清理蓝牙设备"
+  [[ -f "$file" ]] || die "没有蓝牙基线（${file}），为避免取消配对公司键鼠，已跳过；请手动检查「系统设置 → 蓝牙」"
+
+  while IFS=$'\t' read -r addr name; do
+    [[ -n "$addr" ]] || continue
+    cut -f1 "$file" | grep -qxF -- "$addr" || { extra+=("$addr"); names+=("${name:-未知设备}"); }
+  done < <(bt_paired)
+
+  if (( ${#extra[@]} == 0 )); then log_ok "没有基线之外的蓝牙设备"; return 0; fi
+  log_warn "以下蓝牙设备不在基线中，将取消配对："
+  for i in "${!extra[@]}"; do log_info "  · ${names[$i]}（${extra[$i]}）"; done
+  confirm_yes "确认取消配对？" || { log_info "已跳过"; return 0; }
+  for addr in "${extra[@]}"; do
+    blueutil --unpair "$addr" || log_warn "取消配对 $addr 失败（终端可能需要蓝牙权限）"
+  done
+  log_ok "已处理 ${#extra[@]} 个蓝牙设备"
+}
+
 run_system() {
   log_step "系统设置"
   # 每一项单独在子 shell 中运行：某一项失败不会跳过后面的项，最后统一报告
@@ -78,7 +173,8 @@ run_system() {
     "SCREENSAVER_DISABLE:disable_screensaver:屏保" \
     "TIMEMACHINE_DISABLE:disable_timemachine:时间机器" \
     "SPOTLIGHT_DISABLE:disable_spotlight:Spotlight" \
-    ":check_activation_lock:激活锁"; do
+    ":check_activation_lock:激活锁" \
+    ":record_baseline:Wi-Fi/蓝牙基线"; do
     IFS=: read -r flag fn label <<< "$step"
     if [[ -n "$flag" && "${!flag}" != "1" ]]; then continue; fi
     # 不能放在 if / || 中，否则 run_module 里的 set -e 失效

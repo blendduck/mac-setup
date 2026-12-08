@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 安全设置：防火墙、关闭访客用户、SSH 远程登录
+# 安全设置：防火墙、关闭访客用户、SSH 远程登录、屏幕共享
 
 FW=/usr/libexec/ApplicationFirewall/socketfilterfw
 
@@ -96,10 +96,44 @@ setup_ssh() {
   log_ok "远程登录已开启：ssh $USER@$host.local"
 }
 
+# ---- 屏幕共享（VNC，端口 5900）：UU 远程 / RustDesk 都不可用时的备用通道 ----
+screen_sharing_running() { nc -z -G 2 127.0.0.1 5900 >/dev/null 2>&1; }
+
+setup_screen_sharing() {
+  # com.apple.access_screensharing 组存在时，只有组内成员能连接
+  local allowed="${SCREEN_SHARING_ALLOWED_USERS:-$USER}" u
+  sudo dseditgroup -o read com.apple.access_screensharing >/dev/null 2>&1 \
+    || sudo dseditgroup -o create -q com.apple.access_screensharing
+  for u in $allowed; do
+    sudo dseditgroup -o edit -a "$u" -t user com.apple.access_screensharing
+  done
+  log_ok "仅允许以下账户屏幕共享：$allowed"
+
+  if ! screen_sharing_running; then
+    sudo launchctl enable system/com.apple.screensharing 2>/dev/null || true
+    sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
+    sleep 2
+  fi
+  # 新系统可能不允许命令行开启，退回手动；这是备用通道，不强制等待
+  if ! screen_sharing_running; then
+    log_warn "无法通过命令开启屏幕共享，已打开「系统设置 → 通用 → 共享」，请手动打开“屏幕共享”"
+    open "x-apple.systempreferences:com.apple.Sharing-Settings.extension" 2>/dev/null || true
+    if has_tty; then read -r -p "    打开后按回车继续..." _ </dev/tty || true; fi
+  fi
+
+  local host; host="$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
+  if screen_sharing_running; then
+    log_ok "屏幕共享已开启：在另一台 Mac 的 Finder 中按 ⌘K 输入 vnc://$host.local"
+  else
+    die "屏幕共享未开启"
+  fi
+}
+
 run_security() {
   log_step "安全设置"
   # 注意：不要写成 [[ ]] && fn，那样 fn 内部的 set -e 会失效
   if [[ "$FIREWALL_ENABLE" == "1" ]]; then setup_firewall; fi
   if [[ "$GUEST_DISABLE" == "1" ]]; then disable_guest; fi
   if [[ "$SSH_ENABLE" == "1" ]]; then setup_ssh; fi
+  if [[ "$SCREEN_SHARING_ENABLE" == "1" ]]; then setup_screen_sharing; fi
 }

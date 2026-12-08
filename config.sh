@@ -23,6 +23,9 @@ SSH_ALLOWED_USERS="${SSH_ALLOWED_USERS:-$USER}"
 SSH_AUTHORIZED_KEYS_FILE="${SSH_AUTHORIZED_KEYS_FILE:-}"
 # 1=禁用密码登录，只允许公钥（仅在已有公钥时生效，防止把自己锁在外面）
 SSH_DISABLE_PASSWORD="${SSH_DISABLE_PASSWORD:-0}"
+# 屏幕共享（VNC），远程软件都出问题时的备用通道；只允许下面的账户连接
+SCREEN_SHARING_ENABLE="${SCREEN_SHARING_ENABLE:-1}"
+SCREEN_SHARING_ALLOWED_USERS="${SCREEN_SHARING_ALLOWED_USERS:-$USER}"
 
 # ---- 电源 ----
 POWER_SCOPE="${POWER_SCOPE:-c}"                # c=仅接电源时不休眠，a=任何情况
@@ -39,9 +42,16 @@ SPOTLIGHT_DISABLE="${SPOTLIGHT_DISABLE:-0}"      # 1=关闭 Spotlight 索引（�
 REMOTE_APPS="${REMOTE_APPS:-UURemote.app RustDesk.app}"
 # 对应的系统服务（LaunchDaemon），开机即运行，登录前也能远程连接
 REMOTE_DAEMONS="${REMOTE_DAEMONS:-com.netease.uuremote.daemon com.carriez.RustDesk_service}"
+# 1=安装后设置 RustDesk 永久密码（运行时输入，留空跳过；也可临时传环境变量 RUSTDESK_PASSWORD）
+RUSTDESK_SET_PASSWORD="${RUSTDESK_SET_PASSWORD:-1}"
+
+# ---- 基线：setup 时记录管理员已保存的 Wi-Fi 和已配对的蓝牙设备，reset 时只清理基线之外的 ----
+BASELINE_DIR="${BASELINE_DIR:-/Library/Application Support/mac-setup}"
 
 # ---- 归还重置（reset.sh）----
 RESET_CLEAR_SHARED="${RESET_CLEAR_SHARED:-0}"  # 1=同时清空 /Users/Shared
+RESET_CLEAN_WIFI="${RESET_CLEAN_WIFI:-1}"          # 1=删除基线之外的 Wi-Fi 网络（删除前确认）
+RESET_CLEAN_BLUETOOTH="${RESET_CLEAN_BLUETOOTH:-1}" # 1=取消配对基线之外的蓝牙设备（删除前确认）
 
 # nvm 版本（https://github.com/nvm-sh/nvm/releases）
 NVM_VERSION="${NVM_VERSION:-v0.40.3}"
@@ -70,6 +80,8 @@ NEW_USER_FULLNAME="${NEW_USER_FULLNAME:-}"
 NEW_USER_ADMIN="${NEW_USER_ADMIN:-0}"
 # 是否同时为新用户安装 nvm + Node（使用上面相同的 Node / corepack 配置）。1=开启
 NEW_USER_INSTALL_NODE="${NEW_USER_INSTALL_NODE:-1}"
+# 1=跳过新用户首次登录时的设置助理（Apple 账户、Siri、外观等页面）
+SKIP_SETUP_ASSISTANT="${SKIP_SETUP_ASSISTANT:-1}"
 # 密码不要写在这里！运行时输入，或临时传环境变量 NEW_USER_PASSWORD
 
 # shell 配置文件

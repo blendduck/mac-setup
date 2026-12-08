@@ -10,15 +10,16 @@
 | `xcode` | 静默安装 Xcode Command Line Tools，失败时退回系统弹窗 |
 | `rosetta` | Apple Silicon 上安装 Rosetta 2 |
 | `hostname` | 设置电脑名称/编号（输入 `7` → `hc-mini-007`） |
-| `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录（仅管理员可登录） |
+| `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录和屏幕共享（都只允许管理员） |
 | `power` | 接电源时不休眠、显示器不关闭，网络唤醒，断电后自动开机 |
-| `system` | 关闭自动更新（避免自动重启）、屏保、时间机器；检查激活锁（Spotlight 索引默认保留，可在 config.sh 中关闭） |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
-| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
+| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…），设置 RustDesk 永久密码 |
+| `system` | 关闭自动更新（避免自动重启）、屏保、时间机器；检查激活锁；记录 Wi-Fi / 蓝牙基线（Spotlight 索引默认保留，可在 config.sh 中关闭） |
 | `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
-| `user` | 新增标准（非管理员）用户，并为其安装 nvm + Node + corepack |
+| `user` | 新增标准（非管理员）用户，跳过首次登录设置助理，并为其安装 nvm + Node + corepack |
+| `info` | 打印机器信息供登记：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态 |
 
 所有模块都可以重复执行，已完成的步骤会自动跳过。某个模块失败不会中断整体，最后会汇总失败的模块并给出重跑命令（`--strict` 可改为遇错即停）。每次运行的完整输出保存在 `~/Library/Logs/mac-setup-*.log`。
 
@@ -39,12 +40,15 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 
 1. 输入当前账户登录密码（sudo，只问一次）
 2. 电脑编号：输入数字如 `7` → `hc-mini-007`，留空不修改
-3. 若远程登录无法自动开启：在「系统设置 → 通用 → 共享」中手动打开“远程登录”，脚本会自动继续
+3. 若远程登录 / 屏幕共享无法自动开启：在「系统设置 → 通用 → 共享」中手动打开，回终端继续
 4. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车
-5. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
-6. 租用者账户：输入用户名、全名、密码（两次）
+5. RustDesk 永久密码：输入两次（留空跳过）。需要 RustDesk 服务已启动，否则会提示稍后执行 `./setup.sh --only apps`
+6. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
+7. 租用者账户：输入用户名、全名、密码（两次）
 
-结束后会汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在软件内手动设置：RustDesk 永久密码；UU 远程登录账号并开启设备免验证；两者开机自启。
+结束后会打印机器信息（请登记到台账），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
+
+**基线**：`system` 模块会把此时已保存的 Wi-Fi 和已配对的蓝牙设备记录到 `/Library/Application Support/mac-setup/`（只在第一次记录，不覆盖）。请在**交给租用者之前**跑 setup，这样基线里只有公司的网络和设备。以后管理员新增公司 Wi-Fi / 蓝牙设备，需手动加进 `wifi.txt` / `bluetooth.txt`。
 
 仓库如改回私有，需要对本仓库有 **Contents: Read** 权限的 [GitHub Token](https://github.com/settings/personal-access-tokens)，在 curl 中加 `-H "Authorization: Bearer $GITHUB_TOKEN"`，并 `export GITHUB_TOKEN=...` 让脚本用它下载。其他选项：`MAC_SETUP_REF`（分支/tag）、`MAC_SETUP_DIR`（下载位置）、`MAC_SETUP_NO_RUN=1`（只下载）。已存在的 `~/mac-setup` 会先备份为 `~/mac-setup.bak-时间`。
 
@@ -72,7 +76,7 @@ cd mac-setup
 ./reset.sh renter --no-recreate   # 只删除不重建
 ```
 
-安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。重置后会复查防火墙、访客、电源、自动更新、描述文件，并检查 UU 远程 / RustDesk 的系统服务是否在运行。
+安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。删除账户后会列出基线之外的 Wi-Fi 和蓝牙设备（即租用者添加的），确认后删除 / 取消配对。重置后会复查防火墙、访客、电源、自动更新、描述文件，检查 UU 远程 / RustDesk 的系统服务是否在运行，最后打印机器信息。
 
 **激活锁**：如果租用者用自己的 Apple 账户打开了「查找我的 Mac」，删除账户后就再也关不掉，机器会被锁在对方账户上。所以 `reset.sh` 删除前会检查激活锁，已开启时默认中止，需先让租用者关闭「查找」并退出 Apple 账户；若确认是公司账户开启的，输入 `yes` 继续。
 
@@ -85,10 +89,12 @@ cd mac-setup
 - corepack：`COREPACK_ENABLE`、`COREPACK_PREPARE`（如 `"pnpm@latest yarn@stable"`）
 - 新增用户：`NEW_USER_NAME`、`NEW_USER_FULLNAME`、`NEW_USER_ADMIN`；也可单独执行 `NEW_USER_NAME=guest ./setup.sh --only user`
 - 电脑名称：`COMPUTER_NAME`、`COMPUTER_NAME_PREFIX`、`COMPUTER_NAME_DIGITS`
-- 安全 / SSH：`FIREWALL_*`、`GUEST_DISABLE`、`SSH_ENABLE`、`SSH_ALLOWED_USERS`、`SSH_AUTHORIZED_KEYS_FILE`、`SSH_DISABLE_PASSWORD`
+- 安全 / SSH / 屏幕共享：`FIREWALL_*`、`GUEST_DISABLE`、`SSH_ENABLE`、`SSH_ALLOWED_USERS`、`SSH_AUTHORIZED_KEYS_FILE`、`SSH_DISABLE_PASSWORD`、`SCREEN_SHARING_ENABLE`、`SCREEN_SHARING_ALLOWED_USERS`
 - 电源：`POWER_SCOPE`、`POWER_DISPLAY_SLEEP`、`POWER_DISABLE_SLEEP`
 - 系统：`AUTO_UPDATE_DISABLE`、`SCREENSAVER_DISABLE`、`TIMEMACHINE_DISABLE`、`SPOTLIGHT_DISABLE`
-- 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`
+- 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`、`RUSTDESK_SET_PASSWORD`（或临时传 `RUSTDESK_PASSWORD`）
+- 新用户首次登录：`SKIP_SETUP_ASSISTANT`
+- 归还重置：`RESET_CLEAR_SHARED`、`RESET_CLEAN_WIFI`、`RESET_CLEAN_BLUETOOTH`、`BASELINE_DIR`
 - 加软件：在 `Brewfile` 里加一行 `cask "xxx"` / `brew "xxx"`
 - 加描述文件：把 `.mobileconfig` 放进 `profiles/`
 
@@ -113,7 +119,7 @@ macOS 11 起，Apple 禁止用命令行静默安装描述文件（`profiles inst
 
 - 两者都通过 Brewfile 安装（cask `uuremote`、`rustdesk`）；
 - 必须手动授予「屏幕与系统录音」和「辅助功能」权限，macOS 不允许脚本授予。首次安装时脚本会打开这两个设置页并等待；
-- 无人值守访问需要在软件内设置：RustDesk 设置永久密码（可选自建中继服务器），UU 远程登录账号并开启设备免验证；
+- 无人值守访问：RustDesk 永久密码由 `apps` 模块设置（自建中继服务器需在软件内配置），UU 远程需登录账号并开启设备免验证；
 - 权限按应用授予，对机器上所有用户生效；但软件内的账号/密码配置在各用户自己的目录下。
 
 ## 关于 SSH 远程登录

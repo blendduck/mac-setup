@@ -4,6 +4,7 @@
 # ---- 命令行工具 ----
 brew "git"
 brew "wget"
+brew "blueutil"     # 蓝牙命令行，reset.sh 清理租用者配对的设备用
 
 # ---- 图形应用 ----
 cask "visual-studio-code"

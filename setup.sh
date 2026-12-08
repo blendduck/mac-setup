@@ -26,13 +26,14 @@ MODULES=(
   "hostname:run_hostname"
   "security:run_security"
   "power:run_power"
-  "system:run_system"
   "homebrew:run_homebrew"
   "apps:run_apps"
+  "system:run_system"
   "git:run_git"
   "node:run_nvm_node"
   "profiles:run_profiles"
   "user:run_user"
+  "info:run_info"
 )
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }

@@ -8,13 +8,6 @@
 
 user_exists() { dscl . -read "/Users/$1" >/dev/null 2>&1; }
 
-read_secret() {
-  local prompt="$1" v=""
-  read -r -s -p "    $prompt" v </dev/tty || true
-  printf '\n' >/dev/tty
-  printf '%s' "$v"
-}
-
 run_user() {
   log_step "新增用户"
 
@@ -36,6 +29,7 @@ run_user() {
 
   ensure_user_home "$name"
   setup_user_shell "$name"
+  if [[ "$SKIP_SETUP_ASSISTANT" == "1" ]]; then skip_setup_assistant "$name"; fi
   if [[ "$NEW_USER_INSTALL_NODE" == "1" ]]; then
     setup_user_node "$name"
   fi
@@ -68,6 +62,30 @@ setup_user_shell() {
     ( cd / && sudo -u "$name" -H defaults -currentHost write com.apple.screensaver idleTime -int 0 )
     log_ok "已为 $name 关闭屏保"
   fi
+}
+
+# 跳过首次登录时的设置助理：写入“已看过”标记和当前系统版本（版本一致才不会再弹）
+# 不同 macOS 版本的页面不完全一样，未知的键会被忽略；个别页面可能仍会出现
+skip_setup_assistant() {
+  local name="$1" ver build
+  ver="$(sw_vers -productVersion)"; build="$(sw_vers -buildVersion)"
+  ( cd / && sudo -u "$name" -H /bin/bash -s "$ver" "$build" <<'EOS'
+d=com.apple.SetupAssistant
+for k in DidSeeCloudSetup DidSeeSiriSetup DidSeePrivacy DidSeeTouchIDSetup DidSeeScreenTime \
+         DidSeeAppearanceSetup DidSeeAccessibility DidSeeApplePaySetup DidSeeActivationLock \
+         DidSeeiCloudLoginForStorageServices DidSeeLockdownMode DidSeeIntelligence \
+         DidSeeTermsOfAddress DidSeeSyncSetup DidSeeSyncSetup2 DidSeeWallpaper \
+         SkipFirstLoginOptimization; do
+  defaults write "$d" "$k" -bool true
+done
+defaults write "$d" LastSeenCloudProductVersion "$1"
+defaults write "$d" LastSeenSiriProductVersion "$1"
+defaults write "$d" LastSeenBuddyBuildVersion "$2"
+defaults write "$d" LastPreLoginTasksPerformedVersion "$1"
+defaults write "$d" LastPreLoginTasksPerformedBuild "$2"
+EOS
+  )
+  log_ok "已为 $name 跳过首次登录设置助理（macOS ${ver}）"
 }
 
 create_user() {
