@@ -11,7 +11,8 @@
 | `rosetta` | Apple Silicon 上安装 Rosetta 2 |
 | `hostname` | 设置电脑名称/编号（输入 `7` → `hc-mini-007`） |
 | `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录（仅管理员可登录） |
-| `power` | 接电源时不休眠，网络唤醒，断电后自动开机 |
+| `power` | 接电源时不休眠、显示器不关闭，网络唤醒，断电后自动开机 |
+| `system` | 关闭自动更新（避免自动重启）、屏保、时间机器、Spotlight 索引；检查激活锁 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
 | `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
 | `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |
@@ -71,7 +72,9 @@ cd mac-setup
 ./reset.sh renter --no-recreate   # 只删除不重建
 ```
 
-安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。重置后会复查防火墙、访客、电源和描述文件。
+安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。重置后会复查防火墙、访客、电源、自动更新、描述文件，并检查 UU 远程 / RustDesk 的系统服务是否在运行。
+
+**激活锁**：如果租用者用自己的 Apple 账户打开了「查找我的 Mac」，删除账户后就再也关不掉，机器会被锁在对方账户上。所以 `reset.sh` 删除前会检查激活锁，已开启时默认中止，需先让租用者关闭「查找」并退出 Apple 账户；若确认是公司账户开启的，输入 `yes` 继续。
 
 执行完后重新打开终端。
 
@@ -84,6 +87,8 @@ cd mac-setup
 - 电脑名称：`COMPUTER_NAME`、`COMPUTER_NAME_PREFIX`、`COMPUTER_NAME_DIGITS`
 - 安全 / SSH：`FIREWALL_*`、`GUEST_DISABLE`、`SSH_ENABLE`、`SSH_ALLOWED_USERS`、`SSH_AUTHORIZED_KEYS_FILE`、`SSH_DISABLE_PASSWORD`
 - 电源：`POWER_SCOPE`、`POWER_DISPLAY_SLEEP`、`POWER_DISABLE_SLEEP`
+- 系统：`AUTO_UPDATE_DISABLE`、`SCREENSAVER_DISABLE`、`TIMEMACHINE_DISABLE`、`SPOTLIGHT_DISABLE`
+- 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`
 - 加软件：在 `Brewfile` 里加一行 `cask "xxx"` / `brew "xxx"`
 - 加描述文件：把 `.mobileconfig` 放进 `profiles/`
 

@@ -26,6 +26,7 @@ MODULES=(
   "hostname:run_hostname"
   "security:run_security"
   "power:run_power"
+  "system:run_system"
   "homebrew:run_homebrew"
   "apps:run_apps"
   "git:run_git"

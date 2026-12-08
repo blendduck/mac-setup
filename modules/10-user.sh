@@ -52,7 +52,7 @@ ensure_user_home() {
   log_ok "已创建 home 目录 $home"
 }
 
-# 让新用户的终端也能找到 brew 安装的命令行工具（git、code 等）
+# 让新用户的终端也能找到 brew 安装的命令行工具（git、code 等），并关闭屏保
 setup_user_shell() {
   local name="$1"
   load_brew
@@ -63,6 +63,11 @@ setup_user_shell() {
       grep -qF "mac-setup: homebrew" "$f" || printf "\n# mac-setup: homebrew\neval \"\$(%s shellenv)\"\n" "$1" >> "$f"
     ' _ "$brew_bin" )
   log_ok "已为 $name 配置 Homebrew 的 PATH"
+
+  if [[ "$SCREENSAVER_DISABLE" == "1" ]]; then
+    ( cd / && sudo -u "$name" -H defaults -currentHost write com.apple.screensaver idleTime -int 0 )
+    log_ok "已为 $name 关闭屏保"
+  fi
 }
 
 create_user() {

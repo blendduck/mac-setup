@@ -10,7 +10,7 @@ run_apps() {
   [[ -f "$brewfile" ]] || die "找不到 $brewfile"
 
   # 记录安装前已有的远程控制软件，用于判断是否首次安装
-  local remote_apps="UURemote.app RustDesk.app"
+  local remote_apps="$REMOTE_APPS"
   local before="" item
   for item in $remote_apps; do
     [[ -d "/Applications/$item" ]] && before="$before $item"
@@ -54,4 +54,26 @@ remote_app_permissions() {
   if has_tty; then
     read -r -p "    授权完成后按回车继续..." _ </dev/tty || true
   fi
+}
+
+# 检查远程控制软件：是否已安装、系统服务是否在运行（reset.sh 重建账户后复查用）
+check_remote_apps() {
+  log_step "远程控制软件"
+  local app label bad=0
+  for app in $REMOTE_APPS; do
+    if [[ -d "/Applications/$app" ]]; then
+      log_ok "已安装 $app"
+    else
+      log_err "未安装 $app"; bad=1
+    fi
+  done
+  for label in $REMOTE_DAEMONS; do
+    if launchctl print "system/$label" 2>/dev/null | grep -q "state = running"; then
+      log_ok "服务运行中：$label"
+    else
+      log_err "服务未运行：${label}（请打开对应软件检查无人值守 / 系统服务设置）"; bad=1
+    fi
+  done
+  log_info "新账户首次登录后，请用远程软件实际连一次，确认能看到画面并能操作"
+  (( bad == 0 )) || die "远程控制软件检查未通过"
 }

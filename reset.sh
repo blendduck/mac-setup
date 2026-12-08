@@ -10,7 +10,8 @@
 #   1. 结束该用户的所有进程，删除账户和 home 目录
 #   2. （可选）清空 /Users/Shared
 #   3. 重新创建账户（会询问新密码），并安装 nvm + Node
-#   4. 检查描述文件、防火墙、访客用户等设置是否仍然有效
+#   4. 检查描述文件、防火墙、访客用户、自动更新等设置是否仍然有效，以及远程控制软件服务是否在运行
+#   （删除前会检查激活锁，防止机器被租用者的 Apple 账户锁定）
 
 set -euo pipefail
 
@@ -23,7 +24,7 @@ TARGET="" RECREATE=1
 while (( $# )); do
   case "$1" in
     --no-recreate) RECREATE=0; shift ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "未知参数：$1" ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -50,6 +51,16 @@ if [[ "$(stat -f %Su /dev/console)" == "$TARGET" ]]; then
   die "$TARGET 当前正在屏幕上登录，请先让其注销"
 fi
 home="$(user_home "$TARGET")"
+
+# ---- 激活锁：租用者开了「查找我的 Mac」时，删除账户后就无法再关闭，必须先处理 ----
+ans=""
+if activation_lock_enabled; then
+  log_warn "本机已开启激活锁（某个 Apple 账户打开了「查找我的 Mac」）"
+  log_warn "如果是租用者开启的：请先让其在「系统设置 → Apple 账户 → iCloud → 查找」中关闭并退出 Apple 账户，再执行重置"
+  log_warn "删除账户后将无法再关闭，机器可能被锁定在对方的 Apple 账户上！"
+  read -r -p "    确认是公司账户开启的、继续重置请输入 yes: " ans </dev/tty || true
+  [[ "$ans" == "yes" ]] || die "已取消，请先处理激活锁"
+fi
 
 echo
 log_warn "即将删除账户 ${TARGET}（UID ${uid}）及其全部数据：$home"
@@ -95,7 +106,9 @@ fi
 # ---- 4. 复查机器级设置 ----
 step run_security security
 step run_power power
+step run_system system
 step run_profiles profiles
+step check_remote_apps remote
 
 log_step "重置完成"
 if [[ -n "$FAIL_LIST" ]]; then

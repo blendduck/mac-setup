@@ -26,8 +26,19 @@ SSH_DISABLE_PASSWORD="${SSH_DISABLE_PASSWORD:-0}"
 
 # ---- 电源 ----
 POWER_SCOPE="${POWER_SCOPE:-c}"                # c=仅接电源时不休眠，a=任何情况
-POWER_DISPLAY_SLEEP="${POWER_DISPLAY_SLEEP:-15}" # 显示器关闭时间（分钟），0=从不
+POWER_DISPLAY_SLEEP="${POWER_DISPLAY_SLEEP:-0}"  # 显示器关闭时间（分钟），0=从不关闭
 POWER_DISABLE_SLEEP="${POWER_DISABLE_SLEEP:-0}"  # 1=连合盖也不休眠（笔记本慎用）
+
+# ---- 系统（system 模块）----
+AUTO_UPDATE_DISABLE="${AUTO_UPDATE_DISABLE:-1}"  # 1=关闭自动下载/安装更新（避免自动重启）
+SCREENSAVER_DISABLE="${SCREENSAVER_DISABLE:-1}"  # 1=关闭屏保（管理员、租用者、登录窗口）
+TIMEMACHINE_DISABLE="${TIMEMACHINE_DISABLE:-1}"  # 1=关闭时间机器
+SPOTLIGHT_DISABLE="${SPOTLIGHT_DISABLE:-1}"      # 1=关闭 Spotlight 索引（Spotlight 将搜不到文件）
+
+# ---- 远程控制软件 ----
+REMOTE_APPS="${REMOTE_APPS:-UURemote.app RustDesk.app}"
+# 对应的系统服务（LaunchDaemon），开机即运行，登录前也能远程连接
+REMOTE_DAEMONS="${REMOTE_DAEMONS:-com.netease.uuremote.daemon com.carriez.RustDesk_service}"
 
 # ---- 归还重置（reset.sh）----
 RESET_CLEAR_SHARED="${RESET_CLEAR_SHARED:-0}"  # 1=同时清空 /Users/Shared
