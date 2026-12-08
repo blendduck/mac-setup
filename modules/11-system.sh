@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 系统设置：关闭自动更新、屏保、时间机器、Spotlight 索引；检查激活锁
+# 系统设置：关闭自动更新、屏保、时间机器、Spotlight 索引（可选，默认不关）；检查激活锁
 
 SU_PLIST=/Library/Preferences/com.apple.SoftwareUpdate
 
@@ -32,17 +32,25 @@ disable_timemachine() {
   fi
 }
 
+# 所有卷的索引状态里都没有 "enabled" 才算关闭（系统卷 / 和数据卷 /System/Volumes/Data 是分开的）
+spotlight_all_off() { ! sudo mdutil -a -s 2>&1 | grep -qi "indexing enabled"; }
+
 disable_spotlight() {
-  if mdutil -s / 2>/dev/null | grep -qi "disabled"; then
+  if spotlight_all_off; then
     log_ok "Spotlight 索引已关闭"
     return 0
   fi
-  sudo mdutil -a -i off >/dev/null
-  if mdutil -s / 2>/dev/null | grep -qi "disabled"; then
+  local out rc=0
+  out="$(sudo mdutil -a -i off 2>&1)" || rc=$?
+  if spotlight_all_off; then
     log_ok "已关闭 Spotlight 索引"
-  else
-    log_warn "关闭 Spotlight 索引失败，请执行 mdutil -s / 查看状态"
+    return 0
   fi
+  log_err "关闭 Spotlight 索引失败（mdutil 退出码 ${rc}），mdutil 输出："
+  printf '%s\n' "$out" | sed 's/^/        /' >&2
+  log_err "当前各卷状态："
+  sudo mdutil -a -s 2>&1 | sed 's/^/        /' >&2
+  die "Spotlight 索引仍在开启"
 }
 
 # 激活锁：有人用 Apple 账户开启了「查找我的 Mac」时为 Enabled
@@ -61,9 +69,21 @@ check_activation_lock() {
 
 run_system() {
   log_step "系统设置"
-  if [[ "$AUTO_UPDATE_DISABLE" == "1" ]]; then disable_auto_update; fi
-  if [[ "$SCREENSAVER_DISABLE" == "1" ]]; then disable_screensaver; fi
-  if [[ "$TIMEMACHINE_DISABLE" == "1" ]]; then disable_timemachine; fi
-  if [[ "$SPOTLIGHT_DISABLE" == "1" ]]; then disable_spotlight; fi
-  check_activation_lock
+  # 每一项单独在子 shell 中运行：某一项失败不会跳过后面的项，最后统一报告
+  local failed="" step flag fn label rc
+  # 子项失败已在其子 shell 中报告过，这里关掉外层的 ERR 提示，避免重复
+  trap - ERR
+  for step in \
+    "AUTO_UPDATE_DISABLE:disable_auto_update:自动更新" \
+    "SCREENSAVER_DISABLE:disable_screensaver:屏保" \
+    "TIMEMACHINE_DISABLE:disable_timemachine:时间机器" \
+    "SPOTLIGHT_DISABLE:disable_spotlight:Spotlight" \
+    ":check_activation_lock:激活锁"; do
+    IFS=: read -r flag fn label <<< "$step"
+    if [[ -n "$flag" && "${!flag}" != "1" ]]; then continue; fi
+    # 不能放在 if / || 中，否则 run_module 里的 set -e 失效
+    set +e; run_module "$fn"; rc=$?; set -e
+    (( rc == 0 )) || failed="$failed $label"
+  done
+  [[ -z "$failed" ]] || die "以下系统设置失败：${failed}"
 }

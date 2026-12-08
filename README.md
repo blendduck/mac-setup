@@ -12,7 +12,7 @@
 | `hostname` | 设置电脑名称/编号（输入 `7` → `hc-mini-007`） |
 | `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录（仅管理员可登录） |
 | `power` | 接电源时不休眠、显示器不关闭，网络唤醒，断电后自动开机 |
-| `system` | 关闭自动更新（避免自动重启）、屏保、时间机器、Spotlight 索引；检查激活锁 |
+| `system` | 关闭自动更新（避免自动重启）、屏保、时间机器；检查激活锁（Spotlight 索引默认保留，可在 config.sh 中关闭） |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
 | `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
 | `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |

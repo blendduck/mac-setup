@@ -33,7 +33,7 @@ POWER_DISABLE_SLEEP="${POWER_DISABLE_SLEEP:-0}"  # 1=连合盖也不休眠（笔
 AUTO_UPDATE_DISABLE="${AUTO_UPDATE_DISABLE:-1}"  # 1=关闭自动下载/安装更新（避免自动重启）
 SCREENSAVER_DISABLE="${SCREENSAVER_DISABLE:-1}"  # 1=关闭屏保（管理员、租用者、登录窗口）
 TIMEMACHINE_DISABLE="${TIMEMACHINE_DISABLE:-1}"  # 1=关闭时间机器
-SPOTLIGHT_DISABLE="${SPOTLIGHT_DISABLE:-1}"      # 1=关闭 Spotlight 索引（Spotlight 将搜不到文件）
+SPOTLIGHT_DISABLE="${SPOTLIGHT_DISABLE:-0}"      # 1=关闭 Spotlight 索引（关闭后 Spotlight 搜不到文件），默认开启
 
 # ---- 远程控制软件 ----
 REMOTE_APPS="${REMOTE_APPS:-UURemote.app RustDesk.app}"
