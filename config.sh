@@ -49,8 +49,8 @@ NPM_GLOBAL_PACKAGES="${NPM_GLOBAL_PACKAGES:-}"
 # git 用户信息，留空则不设置（不会询问）
 GIT_USER_NAME="${GIT_USER_NAME:-}"
 GIT_USER_EMAIL="${GIT_USER_EMAIL:-}"
-# 是否生成 SSH key（~/.ssh/id_ed25519）并复制公钥。1=开启
-GIT_SSH_KEYGEN="${GIT_SSH_KEYGEN:-1}"
+# 是否生成 SSH key（~/.ssh/id_ed25519）并复制公钥。1=开启，默认不生成
+GIT_SSH_KEYGEN="${GIT_SSH_KEYGEN:-0}"
 
 # 新增用户：短名（登录名）和全名。留空则运行时询问，询问时也留空则跳过
 NEW_USER_NAME="${NEW_USER_NAME:-}"

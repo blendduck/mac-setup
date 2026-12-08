@@ -14,7 +14,7 @@
 | `power` | 接电源时不休眠，网络唤醒，断电后自动开机 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
 | `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
-| `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore、生成 SSH key；user.name/email 只在 config.sh 中指定时才设置 |
+| `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
 | `user` | 新增标准（非管理员）用户，并为其安装 nvm + Node + corepack |
