@@ -4,32 +4,21 @@
 # 读取一个 git 全局配置项，没有则返回空
 git_get() { git config --global --get "$1" 2>/dev/null || true; }
 
-# 交互式询问（无终端时返回空）
-ask() {
-  local prompt="$1" reply=""
-  if has_tty; then
-    read -r -p "    $prompt" reply </dev/tty || true
-  fi
-  printf '%s' "$reply"
-}
-
 run_git() {
   log_step "Git 配置"
   load_brew
   has git || die "未找到 git，请先执行 xcode / apps 模块"
   log_info "使用 $(command -v git)（$(git --version)）"
 
-  # ---- 用户信息：优先 config.sh / 环境变量，其次已有配置，最后询问 ----
-  local name="${GIT_USER_NAME:-$(git_get user.name)}"
-  local email="${GIT_USER_EMAIL:-$(git_get user.email)}"
-  [[ -n "$name" ]]  || name="$(ask 'git user.name: ')"
-  [[ -n "$email" ]] || email="$(ask 'git user.email: ')"
-  if [[ -n "$name" ]];  then git config --global user.name "$name";   fi
-  if [[ -n "$email" ]]; then git config --global user.email "$email"; fi
-  if [[ -z "$name" || -z "$email" ]]; then
-    log_warn "未设置 user.name / user.email，之后可手动执行 git config --global user.name ..."
-  else
+  # ---- 用户信息：只在 config.sh / 环境变量中指定时写入，不询问 ----
+  if [[ -n "$GIT_USER_NAME" ]];  then git config --global user.name "$GIT_USER_NAME";   fi
+  if [[ -n "$GIT_USER_EMAIL" ]]; then git config --global user.email "$GIT_USER_EMAIL"; fi
+  local name; name="$(git_get user.name)"
+  local email; email="$(git_get user.email)"
+  if [[ -n "$name" && -n "$email" ]]; then
     log_ok "用户：$name <$email>"
+  else
+    log_info "未配置 user.name / user.email（需要时再执行 git config --global user.name ...）"
   fi
 
   # ---- 常用默认值 ----

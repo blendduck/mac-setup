@@ -14,7 +14,7 @@
 | `power` | 接电源时不休眠，网络唤醒，断电后自动开机 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
 | `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、UU 远程、RustDesk…） |
-| `git` | 配置 user.name/email、常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore、生成 SSH key |
+| `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore、生成 SSH key；user.name/email 只在 config.sh 中指定时才设置 |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
 | `user` | 新增标准（非管理员）用户，并为其安装 nvm + Node + corepack |
@@ -40,9 +40,8 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 2. 电脑编号：输入数字如 `7` → `hc-mini-007`，留空不修改
 3. 若远程登录无法自动开启：在「系统设置 → 通用 → 共享」中手动打开“远程登录”，脚本会自动继续
 4. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车
-5. git user.name / email：可直接回车跳过
-6. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
-7. 租用者账户：输入用户名、全名、密码（两次）
+5. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
+6. 租用者账户：输入用户名、全名、密码（两次）
 
 结束后会汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在软件内手动设置：RustDesk 永久密码；UU 远程登录账号并开启设备免验证；两者开机自启。
 

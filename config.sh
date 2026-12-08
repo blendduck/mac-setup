@@ -46,7 +46,7 @@ COREPACK_PREPARE="${COREPACK_PREPARE:-pnpm@latest}"
 # 全局 npm 包（空格分隔），例如 "typescript tsx"（pnpm/yarn 请用 corepack）
 NPM_GLOBAL_PACKAGES="${NPM_GLOBAL_PACKAGES:-}"
 
-# git 用户信息，留空则使用已有配置或运行时询问
+# git 用户信息，留空则不设置（不会询问）
 GIT_USER_NAME="${GIT_USER_NAME:-}"
 GIT_USER_EMAIL="${GIT_USER_EMAIL:-}"
 # 是否生成 SSH key（~/.ssh/id_ed25519）并复制公钥。1=开启
