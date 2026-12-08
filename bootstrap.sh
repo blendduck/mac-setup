@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 一行命令下载并运行 mac-setup（新机器无需 git）
 #
-# 公开仓库：
+# 用法（仓库公开，直接执行）：
 #   curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash
 #
-# 私有仓库（需要对该仓库有 Contents: Read 权限的 GitHub Token）：
+# 若仓库改为私有（需要对该仓库有 Contents: Read 权限的 GitHub Token）：
 #   export GITHUB_TOKEN=github_pat_xxx
 #   curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
 #     https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash

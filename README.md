@@ -25,19 +25,28 @@
 
 ### 一行命令（推荐）
 
-新机器没有 git 也能用，脚本会下载到 `~/mac-setup` 并运行 `setup.sh`。仓库是私有的，需要一个对本仓库有 **Contents: Read** 权限的 [GitHub Token](https://github.com/settings/personal-access-tokens)：
+新机器没有 git 也能用。用**管理员账户**登录，打开「终端」执行（不要加 sudo），脚本会下载到 `~/mac-setup` 并运行 `setup.sh`：
 
 ```bash
-export GITHUB_TOKEN=github_pat_xxx
-curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash
 
-# 传参给 setup.sh
-curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash -s -- --cn
+# 传参给 setup.sh，例如使用国内镜像
+curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash -s -- --cn
 ```
 
-若仓库改为公开，去掉 `-H "Authorization: ..."` 即可。其他选项：`MAC_SETUP_REF`（分支/tag）、`MAC_SETUP_DIR`（下载位置）、`MAC_SETUP_NO_RUN=1`（只下载）。已存在的 `~/mac-setup` 会先备份为 `~/mac-setup.bak-时间`。
+运行过程中需要人工操作的地方（按出现顺序）：
+
+1. 输入当前账户登录密码（sudo，只问一次）
+2. 电脑编号：输入数字如 `7` → `hc-mini-007`，留空不修改
+3. 若远程登录无法自动开启：在「系统设置 → 通用 → 共享」中手动打开“远程登录”，脚本会自动继续
+4. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车
+5. git user.name / email：可直接回车跳过
+6. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
+7. 租用者账户：输入用户名、全名、密码（两次）
+
+结束后会汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在软件内手动设置：RustDesk 永久密码；UU 远程登录账号并开启设备免验证；两者开机自启。
+
+仓库如改回私有，需要对本仓库有 **Contents: Read** 权限的 [GitHub Token](https://github.com/settings/personal-access-tokens)，在 curl 中加 `-H "Authorization: Bearer $GITHUB_TOKEN"`，并 `export GITHUB_TOKEN=...` 让脚本用它下载。其他选项：`MAC_SETUP_REF`（分支/tag）、`MAC_SETUP_DIR`（下载位置）、`MAC_SETUP_NO_RUN=1`（只下载）。已存在的 `~/mac-setup` 会先备份为 `~/mac-setup.bak-时间`。
 
 ### 手动
 
