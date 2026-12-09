@@ -16,10 +16,8 @@ run_apps() {
     [[ -d "/Applications/$item" ]] && before="$before $item"
   done
 
-  # 已经手动装在 /Applications 的应用，cask 会报“already an App”，这里跳过而不是失败
-  if ! brew bundle --file="$brewfile" --no-upgrade; then
-    log_warn "部分软件安装失败（常见原因：应用已存在于 /Applications 但不是 brew 安装的），请查看上方输出"
-  fi
+  local failed=""
+  install_brewfile "$brewfile"
 
   # 让终端里可以使用 `code` 命令（cask 会自动链接，这里只做检查）
   if has code; then
@@ -27,7 +25,60 @@ run_apps() {
   fi
   remote_app_permissions "$remote_apps" "$before"
   if [[ "$RUSTDESK_SET_PASSWORD" == "1" ]]; then setup_rustdesk_password; fi
+
+  if [[ -n "$failed" ]]; then
+    die "以下软件安装失败：${failed}。网络恢复后可重试：./setup.sh --only apps"
+  fi
   log_ok "软件安装完成"
+}
+
+# 解析 Brewfile，每行输出 "brew|名称" 或 "cask|名称"
+brewfile_entries() {
+  sed -n -E 's/^[[:space:]]*(brew|cask)[[:space:]]+"([^"]+)".*/\1|\2/p' "$1"
+}
+
+# 在伪终端中运行：输出同时写日志时 brew 会隐藏下载进度条，套一层伪终端让它照常显示
+with_pty() {
+  if has_tty; then script -q /dev/null "$@" </dev/tty; else "$@"; fi
+}
+
+# 逐个安装 Brewfile 中的软件，显示 [序号/总数] 和下载进度；失败的记入调用方的 failed 变量
+install_brewfile() {
+  local brewfile="$1" entries=() e kind name short i=0 n out rc
+  while IFS= read -r e; do entries+=("$e"); done < <(brewfile_entries "$brewfile")
+  n=${#entries[@]}
+
+  local formulae casks
+  formulae=" $(brew list --formula -1 2>/dev/null | tr '\n' ' ') "
+  casks=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "
+  log_info "共 ${n} 个软件，未安装的需要下载，总量可能超过 1GB，请耐心等待"
+
+  for e in "${entries[@]}"; do
+    i=$((i + 1)); kind="${e%%|*}"; name="${e#*|}"; short="${name##*/}"
+    if { [[ "$kind" == cask ]] && [[ "$casks" == *" $short "* ]]; } \
+      || { [[ "$kind" == brew ]] && [[ "$formulae" == *" $short "* ]]; }; then
+      log_ok "[$i/$n] $name 已安装"
+      continue
+    fi
+
+    log_step "[$i/$n] 安装 $name"
+    local args=(install)
+    if [[ "$kind" == cask ]]; then args+=(--cask); fi
+    args+=("$name")
+    out="$(mktemp -t mac-setup-brew)"
+    if with_pty brew "${args[@]}" 2>&1 | tee "$out"; then rc=0; else rc=$?; fi
+
+    if (( rc == 0 )); then
+      log_ok "[$i/$n] $name 安装完成"
+    elif grep -q "already an App" "$out"; then
+      # 应用已手动装在 /Applications（不是 brew 装的），能用就不算失败
+      log_warn "[$i/$n] $name 已存在于 /Applications（非 Homebrew 安装），跳过"
+    else
+      log_err "[$i/$n] $name 安装失败（退出码 ${rc}）"
+      failed="$failed $name"
+    fi
+    rm -f "$out"
+  done
 }
 
 RUSTDESK_BIN=/Applications/RustDesk.app/Contents/MacOS/RustDesk
