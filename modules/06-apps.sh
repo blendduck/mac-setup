@@ -24,6 +24,17 @@ run_apps() {
     log_ok "VS Code 的 code 命令可用"
   fi
   remote_app_permissions "$remote_apps" "$before"
+  # RustDesk 服务器配置：手动传的 RUSTDESK_CONFIG 优先，否则凭上报令牌去后台取
+  RUSTDESK_CONFIG_SOURCE="环境变量 RUSTDESK_CONFIG"
+  if [[ -z "$RUSTDESK_CONFIG" && -n "$INTAKE_TOKEN" ]]; then
+    fetch_rustdesk_config
+    RUSTDESK_CONFIG_SOURCE="后台「初始化机器」页面"
+  fi
+  if [[ -n "$RUSTDESK_CONFIG" ]]; then
+    setup_rustdesk_server || failed="$failed RustDesk服务器配置"
+  elif [[ -z "$INTAKE_TOKEN" ]]; then
+    log_info "没有上报令牌，取不到 RustDesk 服务器配置，RustDesk 保持现有设置"
+  fi
   if [[ "$RUSTDESK_SET_PASSWORD" == "1" ]]; then setup_rustdesk_password; fi
 
   if [[ -n "$failed" ]]; then
@@ -84,10 +95,73 @@ install_brewfile() {
 RUSTDESK_BIN=/Applications/RustDesk.app/Contents/MacOS/RustDesk
 RUSTDESK_SERVICE=com.carriez.RustDesk_service
 
+rustdesk_service_running() {
+  launchctl print "system/$RUSTDESK_SERVICE" 2>/dev/null | grep -q "state = running"
+}
+
+# 凭上报令牌从后台取 RustDesk 服务器配置，取到就写进 RUSTDESK_CONFIG。取不到只提示，不算失败
+fetch_rustdesk_config() {
+  has curl || return 0
+  local out code body cfg
+  out="$(curl -sS -m 20 -H "x-intake-token: $INTAKE_TOKEN" "$INTAKE_URL" -w '\n%{http_code}' 2>/dev/null \
+    || printf '\n000')"
+  code="${out##*$'\n'}"; body="${out%$'\n'*}"
+  case "$code" in
+    200) ;;
+    401) log_warn "上报令牌无效或已吊销，取不到 RustDesk 服务器配置"; return 0;;
+    000) log_warn "连不上 ${INTAKE_URL}，取不到 RustDesk 服务器配置"; return 0;;
+    *)   log_warn "取 RustDesk 服务器配置失败（HTTP ${code}）"; return 0;;
+  esac
+  cfg="$(printf '%s' "$body" | sed -n 's/.*"rustdeskConfig":"\([^"]*\)".*/\1/p')"
+  if [[ -z "$cfg" ]]; then
+    log_info "后台还没配置 RustDesk 服务器（「初始化机器」页面填写），RustDesk 保持现有设置"
+    return 0
+  fi
+  RUSTDESK_CONFIG="$cfg"
+}
+
+# RustDesk 导出的配置串：JSON → URL 安全的 base64 → 整串倒序。
+# 命令行导入按「不带补位 =」解码，所以导入前去掉空白和 =
+rustdesk_config_normalize() { printf '%s' "$1" | tr -d '[:space:]='; }
+
+# 解出 host，用于核对和显示（不显示 Key）
+rustdesk_config_host() {
+  local b64
+  b64="$(printf '%s' "$1" | rev | tr '_-' '/+')"
+  while (( ${#b64} % 4 )); do b64="${b64}="; done
+  printf '%s' "$b64" | base64 -D 2>/dev/null \
+    | LC_ALL=C sed -n 's/.*"host"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+}
+
+# 导入 RUSTDESK_CONFIG（RustDesk 导出的服务器配置，手动传入或从后台取来），写入 ID / 中继 / API 服务器和 Key。
+# 配置保存在 RustDesk 系统服务里，对机器上所有用户生效。失败返回 1，由调用方记入失败列表
+setup_rustdesk_server() {
+  [[ -x "$RUSTDESK_BIN" ]] || return 0
+  if ! rustdesk_service_running; then
+    log_warn "RustDesk 服务未运行，无法导入服务器配置：请打开 RustDesk 按提示启动服务后，执行 ./setup.sh --only apps"
+    return 0
+  fi
+
+  local cfg want got
+  cfg="$(rustdesk_config_normalize "$RUSTDESK_CONFIG")"
+  want="$(rustdesk_config_host "$cfg")"
+  sudo "$RUSTDESK_BIN" --config "$cfg" >/dev/null 2>&1 || true
+
+  # 读回 ID 服务器核对：能解出 host 的要一致，解不出的至少要有值
+  got="$(sudo "$RUSTDESK_BIN" --option custom-rendezvous-server 2>/dev/null | tail -n1)"
+  if [[ -n "$got" && ( -z "$want" || "$got" == "$want" ) ]]; then
+    log_ok "已导入 RustDesk 服务器配置：${got}（来自${RUSTDESK_CONFIG_SOURCE:-环境变量 RUSTDESK_CONFIG}）"
+    log_info "控制端的 RustDesk 也要导入同一份配置，否则找不到这台机器"
+  else
+    log_err "导入 RustDesk 服务器配置失败（当前 ID 服务器：${got:-空}）。请确认配置是「导出服务器配置」得到的完整字符串"
+    return 1
+  fi
+}
+
 # 设置 RustDesk 永久密码（无人值守访问）。需要 RustDesk 的系统服务已在运行，且要 root 权限
 setup_rustdesk_password() {
   [[ -x "$RUSTDESK_BIN" ]] || return 0
-  if ! launchctl print "system/$RUSTDESK_SERVICE" 2>/dev/null | grep -q "state = running"; then
+  if ! rustdesk_service_running; then
     log_warn "RustDesk 服务未运行，无法设置永久密码：请打开 RustDesk 按提示启动服务后，执行 ./setup.sh --only apps"
     return 0
   fi

@@ -48,6 +48,10 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 
 `INTAKE_TOKEN=cmk_xxx curl ... | bash` 这样写**不生效**：环境变量前缀只作用于它直接修饰的那条命令（这里是 `curl`），管道右边的 `bash` 是另一个进程，读不到这个变量。已经装好的机器想补报，执行 `INTAKE_TOKEN=cmk_xxx ./setup.sh --only info` 即可。
 
+**RustDesk 自建服务器**：后台人员在 cloudmac 后台「初始化机器」页面，把 RustDesk「设置 → 网络 → 导出服务器配置」得到的字符串保存一次。之后带 `INTAKE_TOKEN` 跑脚本，`apps` 模块会凭令牌去后台取这份配置并导入（ID / 中继服务器和 Key，导入后读回核对），命令里不用再加别的。配置串含服务器 Key，所以只存后台，**不要写进本仓库**（仓库是公开的）。
+
+想临时用别的配置，手动传的优先：`curl ... | RUSTDESK_CONFIG=xxx bash`。已经装好的机器补配：`INTAKE_TOKEN=cmk_xxx ./setup.sh --only apps`。需要 RustDesk 系统服务已在运行。
+
 运行过程中需要人工操作的地方（按出现顺序）：
 
 1. 输入当前账户登录密码（sudo，只问一次）
@@ -105,7 +109,7 @@ cd mac-setup
 - 安全 / SSH / 屏幕共享：`FIREWALL_*`、`GUEST_DISABLE`、`SSH_ENABLE`、`SSH_ALLOWED_USERS`、`SSH_AUTHORIZED_KEYS_FILE`、`SSH_DISABLE_PASSWORD`、`SCREEN_SHARING_ENABLE`、`SCREEN_SHARING_ALLOWED_USERS`
 - 电源：`POWER_SCOPE`、`POWER_DISPLAY_SLEEP`、`POWER_DISABLE_SLEEP`
 - 系统：`AUTO_UPDATE_DISABLE`、`SCREENSAVER_DISABLE`、`TIMEMACHINE_DISABLE`、`SPOTLIGHT_DISABLE`
-- 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`、`RUSTDESK_SET_PASSWORD`（或临时传 `RUSTDESK_PASSWORD`）
+- 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`、`RUSTDESK_CONFIG`（服务器配置，默认凭令牌从后台取）、`RUSTDESK_SET_PASSWORD`（或临时传 `RUSTDESK_PASSWORD`）
 - 新用户首次登录：`SKIP_SETUP_ASSISTANT`
 - 「关于本机」截图：`ABOUT_SCREENSHOT`
 - 归还重置：`RESET_CLEAR_SHARED`、`RESET_CLEAN_WIFI`、`RESET_CLEAN_BLUETOOTH`、`BASELINE_DIR`
@@ -133,7 +137,7 @@ macOS 11 起，Apple 禁止用命令行静默安装描述文件（`profiles inst
 
 - 两者都通过 Brewfile 安装（cask `uuremote`、`rustdesk`）；
 - 必须手动授予「屏幕与系统录音」和「辅助功能」权限，macOS 不允许脚本授予。首次安装时脚本会打开这两个设置页并等待；
-- 无人值守访问：RustDesk 永久密码由 `apps` 模块设置（自建中继服务器需在软件内配置），UU 远程需登录账号并开启设备免验证；
+- 无人值守访问：RustDesk 永久密码和自建服务器配置（从后台取，或手动传 `RUSTDESK_CONFIG`）由 `apps` 模块设置，UU 远程需登录账号并开启设备免验证；
 - 权限按应用授予，对机器上所有用户生效；但软件内的账号/密码配置在各用户自己的目录下。
 
 ## 关于 SSH 远程登录
