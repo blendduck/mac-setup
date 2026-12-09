@@ -55,7 +55,10 @@ run_info() {
   if activation_lock_enabled; then lock="已开启"; fi
   row "激活锁"     "$lock"
 
-  if [[ "$ABOUT_SCREENSHOT" == "1" ]]; then screenshot_about_mac; fi
+  # 截图失败只少一张照片，不能连带把后面的上报也停掉（放在 || 里，函数内出错不会中止模块）
+  if [[ "$ABOUT_SCREENSHOT" == "1" ]]; then
+    screenshot_about_mac || log_warn "「关于本机」截图失败，本次上报不带照片"
+  fi
 
   report_info "$serial" "$hostname_short" "$model_name" "$chip" "$ram_gb" "$disk_gb" \
     "$primary_ip" "$primary_mac" "$rd_id" "$lock" "$macos" "$machine_model"
@@ -227,27 +230,37 @@ screenshot_about_mac() {
   for i in 1 2 3 4 5 6 7 8 9 10; do
     sleep 1
     # shellcheck disable=SC2046
-    probe="$(about_window_probe $(pgrep -f "$SYSINFO_PROC") 2>/dev/null || true)"
+    # 窗口刚打开时进程可能还没起来，pgrep 找不到属于正常情况
+    probe="$(about_window_probe $(pgrep -f "$SYSINFO_PROC" || true) 2>/dev/null || true)"
     wid="${probe%% *}"; named="${probe##* }"
     [[ -n "$wid" && "$wid" != "-" ]] && break
   done
-  [[ -n "$wid" && "$wid" != "-" ]] || die "没有找到「关于本机」窗口"
+  if [[ -z "$wid" || "$wid" == "-" ]]; then
+    log_warn "没有找到「关于本机」窗口"
+    return 1
+  fi
 
+  # 没有屏幕录制权限时截出来只有桌面背景：照样存到桌面，但不当作序列号照片上报
+  local trusted=1
   if [[ "${named:-0}" == "0" ]]; then
-    log_warn "终端可能没有“屏幕录制”权限，截图里可能只有桌面背景"
-    log_info "请在「系统设置 → 隐私与安全性 → 屏幕与系统录音」中打开「终端」，重启终端后执行 ./setup.sh --only info"
+    trusted=0
+    log_warn "终端可能没有“屏幕录制”权限，截图里可能只有桌面背景，这张图不会上报"
+    log_info "请在「系统设置 → 隐私与安全性 → 屏幕与系统录音」中打开「终端」，重启终端后执行 ./setup.sh --only info 补传"
   fi
 
   local name out
   name="$(scutil --get ComputerName 2>/dev/null || hostname -s)"
   out="$HOME/Desktop/关于本机-${name}.png"
   sleep 1   # 等窗口内容绘制完成
-  screencapture -l "$wid" -o -x "$out" || die "截图失败"
+  if ! screencapture -l "$wid" -o -x "$out"; then
+    log_warn "截图失败"
+    return 1
+  fi
 
   # 系统信息是脚本打开的，截完关掉；用户原本开着的不动
   if (( ! was_running )); then
     osascript -e 'tell application id "com.apple.SystemProfiler" to quit' >/dev/null 2>&1 || true
   fi
-  ABOUT_SCREENSHOT_PATH="$out"
+  if (( trusted )); then ABOUT_SCREENSHOT_PATH="$out"; fi
   log_ok "已保存到桌面：$out"
 }
