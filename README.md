@@ -19,7 +19,7 @@
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
 | `user` | 新增标准（非管理员）用户，跳过首次登录设置助理，并为其安装 nvm + Node + corepack |
-| `info` | 打印机器信息供登记：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态；把「关于本机」窗口截图保存到桌面 |
+| `info` | 打印机器信息：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态；把「关于本机」窗口截图保存到桌面。配了 `INTAKE_TOKEN` 时自动 POST 到后台机器录入队列（按序列号去重，已在台账的机器只更新接入信息） |
 
 所有模块都可以重复执行，已完成的步骤会自动跳过。某个模块失败不会中断整体，最后会汇总失败的模块并给出重跑命令（`--strict` 可改为遇错即停）。每次运行的完整输出保存在 `~/Library/Logs/mac-setup-*.log`。
 
@@ -36,6 +36,18 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash -s -- --cn
 ```
 
+初始化完成后把机器信息自动上报到台账（可选，令牌在后台「初始化机器」页面生成）：
+
+```bash
+# 令牌加在 bash 前面，不是 curl 前面
+curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | INTAKE_TOKEN=cmk_xxx bash
+
+# 组合国内镜像
+curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | INTAKE_TOKEN=cmk_xxx bash -s -- --cn
+```
+
+`INTAKE_TOKEN=cmk_xxx curl ... | bash` 这样写**不生效**：环境变量前缀只作用于它直接修饰的那条命令（这里是 `curl`），管道右边的 `bash` 是另一个进程，读不到这个变量。已经装好的机器想补报，执行 `INTAKE_TOKEN=cmk_xxx ./setup.sh --only info` 即可。
+
 运行过程中需要人工操作的地方（按出现顺序）：
 
 1. 输入当前账户登录密码（sudo，只问一次）
@@ -47,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 7. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
 8. 租用者账户：输入用户名、全名、密码（两次）
 
-结束后会打印机器信息（请登记到台账）并把「关于本机」截图存到桌面（`关于本机-电脑名.png`；终端没有屏幕录制权限时截图可能只有桌面背景，授权并重启终端后执行 `./setup.sh --only info` 重截），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
+结束后会打印机器信息（配了 `INTAKE_TOKEN` 会自动上报，否则请登记到台账）并把「关于本机」截图存到桌面（`关于本机-电脑名.png`；终端没有屏幕录制权限时截图可能只有桌面背景，授权并重启终端后执行 `./setup.sh --only info` 重截），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
 
 **基线**：`system` 模块会把此时已保存的 Wi-Fi 和已配对的蓝牙设备记录到 `/Library/Application Support/mac-setup/`（只在第一次记录，不覆盖）。请在**交给租用者之前**跑 setup，这样基线里只有公司的网络和设备。以后管理员新增公司 Wi-Fi / 蓝牙设备，需手动加进 `wifi.txt` / `bluetooth.txt`。
 

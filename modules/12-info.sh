@@ -96,7 +96,10 @@ report_info() {
   local ip="$7" macaddr="$8" rd_id="$9" lock="${10}" macos="${11}" machine_model="${12}"
 
   if [[ -z "$INTAKE_TOKEN" ]]; then
-    log_info "没有配置 INTAKE_TOKEN，跳过自动上报（去后台「初始化机器」页面生成一把）"
+    log_info "没有配置 INTAKE_TOKEN，跳过自动上报（令牌去后台「初始化机器」页面生成）"
+    # 这条提示是给写错位置的人看的：`INTAKE_TOKEN=x curl ... | bash` 只给 curl 设了变量，
+    # 管道右边的 bash 是另一个进程，读不到。踩过的人不少。
+    log_info "令牌要加在 bash 前面：curl ... | INTAKE_TOKEN=cmk_xxx bash"
     return 0
   fi
   if ! has curl; then
