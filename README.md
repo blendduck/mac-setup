@@ -13,7 +13,7 @@
 | `security` | 开启防火墙、关闭访客用户、开启 SSH 远程登录和屏幕共享（都只允许管理员） |
 | `power` | 接电源时不休眠、显示器不关闭，网络唤醒，断电后自动开机 |
 | `homebrew` | 安装 Homebrew，写入 `~/.zprofile` |
-| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、BetterDisplay、Claude Code、UU 远程、RustDesk…），设置 RustDesk 永久密码 |
+| `apps` | `brew bundle` 安装 `Brewfile` 中的软件（VS Code、Chrome、Rex、BetterDisplay、Claude、Claude Code、Codex、Codex CLI、UU 远程、RustDesk…），设置 RustDesk 永久密码 |
 | `system` | 关闭自动更新（避免自动重启）、屏保、时间机器；检查激活锁；记录 Wi-Fi / 蓝牙基线（Spotlight 索引默认保留，可在 config.sh 中关闭） |
 | `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
