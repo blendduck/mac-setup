@@ -19,7 +19,7 @@
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
 | `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
 | `user` | 新增标准（非管理员）用户，跳过首次登录设置助理，并为其安装 nvm + Node + corepack |
-| `info` | 打印机器信息供登记：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态 |
+| `info` | 打印机器信息供登记：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态；把「关于本机」窗口截图保存到桌面 |
 
 所有模块都可以重复执行，已完成的步骤会自动跳过。某个模块失败不会中断整体，最后会汇总失败的模块并给出重跑命令（`--strict` 可改为遇错即停）。每次运行的完整输出保存在 `~/Library/Logs/mac-setup-*.log`。
 
@@ -41,12 +41,12 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 1. 输入当前账户登录密码（sudo，只问一次）
 2. 电脑编号：输入数字如 `7` → `hc-mini-007`，留空不修改
 3. 若远程登录 / 屏幕共享无法自动开启：在「系统设置 → 通用 → 共享」中手动打开，回终端继续
-4. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车
+4. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车。“屏幕与系统录音”里顺便把「终端」也打开（最后截图「关于本机」要用）
 5. RustDesk 永久密码：输入两次（留空跳过）。需要 RustDesk 服务已启动，否则会提示稍后执行 `./setup.sh --only apps`
 6. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
 7. 租用者账户：输入用户名、全名、密码（两次）
 
-结束后会打印机器信息（请登记到台账），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
+结束后会打印机器信息（请登记到台账）并把「关于本机」截图存到桌面（`关于本机-电脑名.png`；终端没有屏幕录制权限时截图可能只有桌面背景，授权并重启终端后执行 `./setup.sh --only info` 重截），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
 
 **基线**：`system` 模块会把此时已保存的 Wi-Fi 和已配对的蓝牙设备记录到 `/Library/Application Support/mac-setup/`（只在第一次记录，不覆盖）。请在**交给租用者之前**跑 setup，这样基线里只有公司的网络和设备。以后管理员新增公司 Wi-Fi / 蓝牙设备，需手动加进 `wifi.txt` / `bluetooth.txt`。
 
@@ -94,6 +94,7 @@ cd mac-setup
 - 系统：`AUTO_UPDATE_DISABLE`、`SCREENSAVER_DISABLE`、`TIMEMACHINE_DISABLE`、`SPOTLIGHT_DISABLE`
 - 远程控制软件：`REMOTE_APPS`、`REMOTE_DAEMONS`、`RUSTDESK_SET_PASSWORD`（或临时传 `RUSTDESK_PASSWORD`）
 - 新用户首次登录：`SKIP_SETUP_ASSISTANT`
+- 「关于本机」截图：`ABOUT_SCREENSHOT`
 - 归还重置：`RESET_CLEAR_SHARED`、`RESET_CLEAN_WIFI`、`RESET_CLEAN_BLUETOOTH`、`BASELINE_DIR`
 - 加软件：在 `Brewfile` 里加一行 `cask "xxx"` / `brew "xxx"`
 - 加描述文件：把 `.mobileconfig` 放进 `profiles/`

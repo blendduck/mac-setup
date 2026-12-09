@@ -45,6 +45,9 @@ REMOTE_DAEMONS="${REMOTE_DAEMONS:-com.netease.uuremote.daemon com.carriez.RustDe
 # 1=安装后设置 RustDesk 永久密码（运行时输入，留空跳过；也可临时传环境变量 RUSTDESK_PASSWORD）
 RUSTDESK_SET_PASSWORD="${RUSTDESK_SET_PASSWORD:-1}"
 
+# 1=info 模块把「关于本机」窗口截图保存到桌面（关于本机-电脑名.png）
+ABOUT_SCREENSHOT="${ABOUT_SCREENSHOT:-1}"
+
 # ---- 基线：setup 时记录管理员已保存的 Wi-Fi 和已配对的蓝牙设备，reset 时只清理基线之外的 ----
 BASELINE_DIR="${BASELINE_DIR:-/Library/Application Support/mac-setup}"
 
