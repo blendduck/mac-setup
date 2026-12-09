@@ -5,6 +5,7 @@
 brew "git"
 brew "wget"
 brew "blueutil"     # 蓝牙命令行，reset.sh 清理租用者配对的设备用
+cask "claude-code"  # Claude Code 命令行（claude），所有用户可用；各用户首次运行时自行登录
 
 # ---- 图形应用 ----
 cask "visual-studio-code"
