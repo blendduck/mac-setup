@@ -10,6 +10,7 @@ brew "blueutil"     # 蓝牙命令行，reset.sh 清理租用者配对的设备�
 cask "visual-studio-code"
 cask "google-chrome"
 cask "rex-app"        # Rex 终端复用器（需要 macOS 15+），附带 rex 命令行
+cask "betterdisplay"  # 虚拟显示器 / 分辨率管理（无显示器时远程画面更清晰）
 
 # ---- 远程控制 ----
 cask "uuremote"     # 网易 UU 远程
