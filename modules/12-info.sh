@@ -167,6 +167,17 @@ report_info() {
     return 0
   fi
 
+  # 200 = 这台机器早就在台账里（归还重置 / 重装后重新初始化），
+  # 接口只更新了接入信息，不新建台账。RustDesk 重装会换 ID，这条路径很重要
+  if [[ "$code" == "200" ]]; then
+    local mac_code detail
+    mac_code="$(printf '%s' "$body" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')"
+    detail="$(printf '%s' "$body" | sed -n 's/.*"detail":"\([^"]*\)".*/\1/p')"
+    log_ok "台账里已有这台机器${mac_code:+（${mac_code}）}，已同步接入信息"
+    if [[ -n "$detail" ]]; then log_info "$detail"; fi
+    return 0
+  fi
+
   case "$code" in
     409) log_warn "${err:-序列号 $serial 已经在队列里了}";;
     401) log_warn "${err:-上报令牌无效或已吊销，去后台重新生成一把}";;
