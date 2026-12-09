@@ -48,6 +48,13 @@ RUSTDESK_SET_PASSWORD="${RUSTDESK_SET_PASSWORD:-1}"
 # 1=info 模块把「关于本机」窗口截图保存到桌面（关于本机-电脑名.png）
 ABOUT_SCREENSHOT="${ABOUT_SCREENSHOT:-1}"
 
+# ---- 机器信息上报 ----
+# 后台「初始化机器」页面生成的上报令牌。留空则只打印不上报。
+# 通常不用手填：页面上那条命令已经把 INTAKE_TOKEN=... 拼在前面了。
+INTAKE_TOKEN="${INTAKE_TOKEN:-}"
+# 上报接口。换域名要同步改这里，否则脚本会一直报「连不上」
+INTAKE_URL="${INTAKE_URL:-https://hardcc.app/api/intake}"
+
 # ---- 基线：setup 时记录管理员已保存的 Wi-Fi 和已配对的蓝牙设备，reset 时只清理基线之外的 ----
 BASELINE_DIR="${BASELINE_DIR:-/Library/Application Support/mac-setup}"
 
