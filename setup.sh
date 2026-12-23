@@ -4,7 +4,7 @@
 # 用法：
 #   ./setup.sh                    # 按顺序执行全部模块
 #   ./setup.sh --only node        # 只执行某些模块（逗号分隔）
-#   ./setup.sh --skip profiles    # 跳过某些模块
+#   ./setup.sh --skip user        # 跳过某些模块
 #   ./setup.sh --cn               # 使用国内镜像
 #   ./setup.sh --strict           # 任一模块失败立即停止（默认继续执行后续模块）
 #   ./setup.sh --list             # 列出模块
@@ -31,7 +31,6 @@ MODULES=(
   "system:run_system"
   "git:run_git"
   "node:run_nvm_node"
-  "profiles:run_profiles"
   "user:run_user"
   "info:run_info"
 )

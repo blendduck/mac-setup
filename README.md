@@ -17,7 +17,6 @@
 | `system` | 关闭自动更新（避免自动重启）、屏保、时间机器；检查激活锁；记录 Wi-Fi / 蓝牙基线（Spotlight 索引默认保留，可在 config.sh 中关闭） |
 | `git` | 常用默认值（main 分支、中文路径、pull.rebase…）、全局 gitignore；user.name/email 和 SSH key 只在 config.sh 中开启时才设置 |
 | `node` | 官方脚本安装 nvm，再用 nvm 安装 Node.js（默认 LTS），启用 corepack 并激活 pnpm |
-| `profiles` | 安装 `profiles/*.mobileconfig` 描述文件 |
 | `user` | 新增标准（非管理员）用户，跳过首次登录设置助理，并为其安装 nvm + Node + corepack |
 | `info` | 打印机器信息：电脑名、序列号、IP、MAC、RustDesk ID、激活锁状态；把「关于本机」窗口截图保存到桌面。配了 `INTAKE_TOKEN` 时自动 POST 到后台机器录入队列（按序列号去重，已在台账的机器只更新接入信息） |
 
@@ -60,8 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.
 4. 安装软件：逐个显示 `[序号/总数]` 和下载进度，总下载量可能超过 1GB。UU 远程是 pkg 安装包，可能会再要一次登录密码
 5. 首次安装 UU 远程 / RustDesk：在「系统设置 → 隐私与安全性」中为它们打开“屏幕与系统录音”和“辅助功能”，每项完成后回终端按回车。“屏幕与系统录音”里顺便把「终端」也打开（最后截图「关于本机」要用）
 6. RustDesk 永久密码：输入两次（留空跳过）。需要 RustDesk 服务已启动，否则会提示稍后执行 `./setup.sh --only apps`
-7. 描述文件：在「系统设置 → 通用 → 设备管理」中双击 `Rental Restriction` → 安装 → 输入密码
-8. 租用者账户：输入用户名、全名、密码（两次）
+7. 租用者账户：输入用户名、全名、密码（两次）
 
 结束后会打印机器信息（配了 `INTAKE_TOKEN` 会自动上报，否则请登记到台账）并把「关于本机」截图存到桌面（`关于本机-电脑名.png`；终端没有屏幕录制权限时截图可能只有桌面背景，授权并重启终端后执行 `./setup.sh --only info` 重截），并汇总各模块结果，失败的可按提示执行 `cd ~/mac-setup && ./setup.sh --only xxx` 单独重跑，然后重新打开终端。另外需在 UU 远程中登录账号并开启设备免验证，并确认两个远程软件开机自启。
 
@@ -78,7 +76,7 @@ cd mac-setup
 ./setup.sh              # 全部执行
 ./setup.sh --cn         # 使用国内镜像（清华 Homebrew 源 + npmmirror）
 ./setup.sh --only node,apps
-./setup.sh --skip profiles
+./setup.sh --skip user
 ./setup.sh --list
 ./setup.sh --strict     # 遇到错误立即停止
 ```
@@ -93,7 +91,7 @@ cd mac-setup
 ./reset.sh renter --no-recreate   # 只删除不重建
 ```
 
-安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。删除账户后会列出基线之外的 Wi-Fi 和蓝牙设备（即租用者添加的），确认后删除 / 取消配对。重置后会复查防火墙、访客、电源、自动更新、描述文件，检查 UU 远程 / RustDesk 的系统服务是否在运行，最后打印机器信息。
+安全限制：只能重置 UID ≥ 501 的非管理员账户，不能是当前账户，且对方需已注销；执行前需要输入账户名确认。删除账户后会列出基线之外的 Wi-Fi 和蓝牙设备（即租用者添加的），确认后删除 / 取消配对。重置后会复查防火墙、访客、电源、自动更新，检查 UU 远程 / RustDesk 的系统服务是否在运行，最后打印机器信息。
 
 **激活锁**：如果租用者用自己的 Apple 账户打开了「查找我的 Mac」，删除账户后就再也关不掉，机器会被锁在对方账户上。所以 `reset.sh` 删除前会检查激活锁，已开启时默认中止，需先让租用者关闭「查找」并退出 Apple 账户；若确认是公司账户开启的，输入 `yes` 继续。
 
@@ -114,18 +112,6 @@ cd mac-setup
 - 「关于本机」截图：`ABOUT_SCREENSHOT`
 - 归还重置：`RESET_CLEAR_SHARED`、`RESET_CLEAN_WIFI`、`RESET_CLEAN_BLUETOOTH`、`BASELINE_DIR`
 - 加软件：在 `Brewfile` 里加一行 `cask "xxx"` / `brew "xxx"`
-- 加描述文件：把 `.mobileconfig` 放进 `profiles/`
-
-## 关于描述文件
-
-macOS 11 起，Apple 禁止用命令行静默安装描述文件（`profiles install` 已失效），只能：
-
-1. 脚本打开文件 → 系统设置里出现待安装项 → **手动点击安装并输入密码**（本脚本做法，会自动等待安装完成）；
-2. 或通过 MDM（Jamf、Kandji、Mosyle 等）下发，才能真正无人值守。
-
-描述文件需设置 `PayloadScope = System`：手动安装时默认是用户范围，只对安装它的管理员生效，租用者账户不受限制。示例文件已加上。
-
-另外，`com.apple.applicationaccess` 中部分限制项（如 `allowAccountModification`）在 macOS 上可能只对 **受监管（supervised）/ MDM 注册** 的设备生效，手动安装后请实际验证限制是否生效。
 
 ## 关于新增用户
 

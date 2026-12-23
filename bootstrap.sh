@@ -9,7 +9,7 @@
 #   curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
 #     https://raw.githubusercontent.com/blendduck/mac-setup/main/bootstrap.sh | bash
 #
-# 传参给 setup.sh：... | bash -s -- --cn --skip profiles
+# 传参给 setup.sh：... | bash -s -- --cn --skip user
 #
 # 环境变量：
 #   GITHUB_TOKEN       私有仓库的访问令牌（未设置且下载失败时会询问）
