@@ -12,6 +12,7 @@ cask "codex"        # OpenAI Codex 命令行（codex），各用户首次运行�
 cask "visual-studio-code"
 cask "google-chrome"
 cask "rex-app"        # Rex 终端复用器（需要 macOS 15+），附带 rex 命令行
+cask "stencil-tern"   # Tern 终端（stencil.so/tern，需要 macOS 13+），附带 tern 命令行；注意不是同名 formula tern
 cask "claude"         # Claude 桌面版（需要 macOS 13+）
 cask "codex-app"      # OpenAI Codex 桌面版（需要 macOS 12+）
 cask "betterdisplay"  # 虚拟显示器 / 分辨率管理（无显示器时远程画面更清晰）
